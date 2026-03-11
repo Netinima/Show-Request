@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Netinima — Show Page Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+/* ═══════════════════════════════════════════════════
+   NETINIMA GENERATOR — FULLY SELF-CONTAINED
+   No external CSS dependencies. Works as a standalone
+   page in its own repository.
+═══════════════════════════════════════════════════ */
+
+:root {
+  --green:     #4ade80;
+  --green-dim: #16a34a;
+  --gold:      #F5C518;
+  --red:       #e11d48;
+  --bg:        #0a0a0a;
+  --surface:   #111111;
+  --card:      #161616;
+  --card2:     #1a1a1a;
+  --border:    #222222;
+  --border2:   #2a2a2a;
+  --text:      #f0f0f0;
+  --muted:     #666666;
+  --fh: 'Bebas Neue', sans-serif;
+  --fb: 'Rajdhani', sans-serif;
+  --fm: 'Share Tech Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--fb); font-size: 15px; min-height: 100vh; overflow-x: hidden; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 2px; }
+
+/* Scanlines overlay */
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.018) 2px, rgba(0,0,0,.018) 4px);
+}
+
+/* ── MODE PICKER SCREEN ── */
+.mode-screen {
+  position: fixed; inset: 0; background: var(--bg); z-index: 500;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 36px; padding: 32px;
+}
+.mode-logo {
+  font-family: var(--fh); font-size: clamp(2.8rem, 7vw, 5rem);
+  letter-spacing: 6px; color: var(--green);
+  text-shadow: 0 0 60px rgba(74,222,128,.25), 0 0 120px rgba(74,222,128,.1);
+  animation: logoIn .6s ease both;
+}
+.mode-logo span { color: var(--gold); }
+.mode-tagline {
+  font-family: var(--fm); font-size: .65rem; color: var(--muted);
+  letter-spacing: 4px; text-transform: uppercase; margin-top: -24px;
+  animation: logoIn .6s .1s ease both;
+}
+@keyframes logoIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.mode-question {
+  font-family: var(--fm); font-size: .68rem; color: var(--muted);
+  letter-spacing: 3px; text-transform: uppercase;
+  animation: logoIn .4s .2s ease both;
+}
+.mode-cards {
+  display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+  animation: logoIn .4s .3s ease both;
+}
+.mode-card {
+  width: 220px; padding: 30px 22px 26px; background: var(--card);
+  border: 1px solid var(--border2); border-radius: 6px; cursor: pointer;
+  text-align: center; transition: all .3s; position: relative; overflow: hidden;
+}
+.mode-card::before {
+  content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s;
+}
+.mode-card.film::before   { background: linear-gradient(135deg, rgba(245,197,24,.07) 0%, transparent 60%); }
+.mode-card.series::before { background: linear-gradient(135deg, rgba(74,222,128,.07) 0%, transparent 60%); }
+.mode-card:hover { transform: translateY(-6px); }
+.mode-card.film:hover   { border-color: rgba(245,197,24,.5); box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 30px rgba(245,197,24,.1); }
+.mode-card.series:hover { border-color: rgba(74,222,128,.4);  box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 30px rgba(74,222,128,.1); }
+.mode-card:hover::before { opacity: 1; }
+.mode-icon { font-size: 2.8rem; margin-bottom: 14px; }
+.mode-card-title { font-family: var(--fh); font-size: 1.8rem; letter-spacing: 3px; margin-bottom: 8px; }
+.mode-card.film   .mode-card-title { color: var(--gold); }
+.mode-card.series .mode-card-title { color: var(--green); }
+.mode-card-desc { font-size: .78rem; color: var(--muted); line-height: 1.65; font-weight: 600; }
+
+/* ── APP SHELL (shown after mode pick) ── */
+.app-shell { display: none; flex-direction: column; min-height: 100vh; }
+.app-shell.visible { display: flex; }
+
+/* ── HEADER ── */
+.app-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(17,17,17,.96); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border); padding: 0 24px;
+  height: 56px; display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.header-logo { font-family: var(--fh); font-size: 1.5rem; letter-spacing: 3px; color: var(--green); }
+.header-logo span { color: var(--gold); }
+.header-center { display: flex; align-items: center; gap: 10px; }
+.mode-badge {
+  font-family: var(--fm); font-size: .58rem; letter-spacing: 2px; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 2px; border: 1px solid;
+}
+.mode-badge.film   { color: var(--gold);  border-color: rgba(245,197,24,.5); background: rgba(245,197,24,.08); }
+.mode-badge.series { color: var(--green); border-color: var(--green-dim); background: rgba(74,222,128,.06); }
+.switch-btn {
+  background: none; border: 1px solid var(--border2); color: var(--muted);
+  font-family: var(--fm); font-size: .58rem; letter-spacing: 2px; text-transform: uppercase;
+  padding: 4px 11px; border-radius: 2px; cursor: pointer; transition: all .2s;
+}
+.switch-btn:hover { border-color: var(--text); color: var(--text); }
+
+/* ── PROGRESS BAR ── */
+.progress-bar { height: 2px; background: var(--border); flex-shrink: 0; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); transition: width .5s cubic-bezier(.4,0,.2,1); width: 0%; }
+
+/* ── STEP NAV TABS ── */
+.steps-nav {
+  display: flex; overflow-x: auto; background: var(--surface);
+  border-bottom: 1px solid var(--border); padding: 0 24px;
+  position: sticky; top: 56px; z-index: 99; flex-shrink: 0;
+}
+.steps-nav::-webkit-scrollbar { height: 2px; }
+.step-tab {
+  padding: 12px 14px; font-family: var(--fm); font-size: .58rem;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+  cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+  transition: all .2s; user-select: none; flex-shrink: 0;
+}
+.step-tab:hover { color: #aaa; }
+.step-tab.active { color: var(--green); border-bottom-color: var(--green); }
+.step-tab.done   { color: #3a3a3a; }
+.step-tab.done::before { content: '✓ '; color: var(--green-dim); }
+
+/* ── MAIN LAYOUT ── */
+.app-main {
+  display: grid; grid-template-columns: 1fr 420px;
+  flex: 1; min-height: 0;
+}
+@media (max-width: 900px) { .app-main { grid-template-columns: 1fr; } }
+
+/* ── FORM PANEL ── */
+.form-panel { padding: 28px 28px 48px; overflow-y: auto; border-right: 1px solid var(--border); }
+.step-page { display: none; animation: stepIn .2s ease both; }
+.step-page.active { display: block; }
+@keyframes stepIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+
+.step-heading { font-family: var(--fh); font-size: 2rem; letter-spacing: 3px; color: var(--green); margin-bottom: 4px; }
+.step-sub { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: 24px; line-height: 1.6; }
+
+/* Fields */
+.field { margin-bottom: 16px; }
+.field label {
+  display: block; font-family: var(--fm); font-size: .6rem;
+  color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+}
+.field label .req   { color: var(--red); margin-left: 3px; }
+.field label .hint  { color: #3a3a3a; font-size: .56rem; margin-left: 6px; text-transform: none; letter-spacing: 0; }
+input[type=text], textarea, select {
+  width: 100%; background: var(--card); border: 1px solid var(--border2);
+  border-radius: 3px; color: var(--text); font-family: var(--fb);
+  font-size: .9rem; font-weight: 600; padding: 9px 12px; outline: none;
+  transition: border-color .2s;
+}
+input[type=text]:focus, textarea:focus, select:focus { border-color: var(--green); }
+input[type=text]::placeholder, textarea::placeholder { color: #3a3a3a; }
+textarea { resize: vertical; min-height: 78px; line-height: 1.5; }
+select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+/* Info note */
+.info-note {
+  background: var(--card); border-left: 2px solid var(--green-dim);
+  padding: 10px 13px; font-size: .78rem; color: var(--muted);
+  border-radius: 0 3px 3px 0; margin-bottom: 16px; line-height: 1.6;
+}
+.info-note strong { color: #aaa; }
+
+/* Divider */
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+/* YouTube preview */
+.yt-preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.yt-thumb { width: 112px; height: 63px; object-fit: cover; border-radius: 3px; border: 1px solid var(--border2); display: none; background: var(--surface); }
+.yt-thumb.show { display: block; }
+
+/* Stars */
+.stars-row { display: flex; gap: 4px; }
+.star-btn { font-size: 1.6rem; cursor: pointer; color: #2a2a2a; transition: color .12s; background: none; border: none; padding: 0; line-height: 1; }
+.star-btn.lit { color: var(--gold); }
+
+/* Genre chips */
+.genre-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.genre-chip {
+  padding: 4px 11px; border: 1px solid var(--border2); border-radius: 20px;
+  font-size: .73rem; font-weight: 700; cursor: pointer; transition: all .2s; user-select: none;
+  color: var(--muted);
+}
+.genre-chip:hover { border-color: #444; color: #aaa; }
+.genre-chip.on { background: var(--green); color: #000; border-color: var(--green); }
+.genre-add-row { display: flex; gap: 8px; margin-top: 6px; }
+.genre-add-row input { flex: 1; }
+.btn-sm {
+  background: var(--card2); border: 1px solid var(--border2); color: var(--muted);
+  padding: 8px 13px; border-radius: 3px; cursor: pointer; font-family: var(--fb);
+  font-weight: 700; font-size: .82rem; transition: all .2s; white-space: nowrap;
+}
+.btn-sm:hover { border-color: var(--green); color: var(--green); }
+
+/* Fallback theme picker */
+.theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.theme-opt {
+  border: 2px solid var(--border2); border-radius: 4px; padding: 7px 4px;
+  text-align: center; cursor: pointer; transition: all .2s;
+  font-family: var(--fm); font-size: .6rem; color: var(--muted); letter-spacing: 1px;
+}
+.theme-opt:hover { border-color: #444; }
+.theme-opt.on { border-color: var(--green); color: var(--text); }
+.theme-swatch { height: 24px; border-radius: 2px; margin-bottom: 5px; }
+
+/* ── SEASON BUILDER ── */
+.season-builder { display: flex; flex-direction: column; gap: 14px; }
+.season-block { background: var(--card); border: 1px solid var(--border2); border-radius: 5px; overflow: hidden; }
+.season-block-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 14px; background: var(--card2); border-bottom: 1px solid var(--border);
+}
+.season-block-hdr-title { font-family: var(--fh); font-size: 1rem; letter-spacing: 2px; color: var(--green); }
+.season-block-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ep-row-hdr {
+  display: grid; grid-template-columns: 1fr 76px 154px 28px; gap: 8px;
+  margin-bottom: 2px;
+}
+.ep-row-hdr span { font-family: var(--fm); font-size: .55rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.ep-row { display: grid; grid-template-columns: 1fr 76px 154px 28px; gap: 8px; align-items: center; }
+.ep-row input { padding: 7px 10px; font-size: .82rem; }
+
+/* Dynamic rows (screenshots, related) */
+.dyn-row {
+  background: var(--card); border: 1px solid var(--border2); border-radius: 4px;
+  padding: 13px 13px 11px; position: relative; margin-bottom: 10px;
+}
+.dyn-row-num { font-family: var(--fh); font-size: .9rem; color: var(--green); letter-spacing: 2px; margin-bottom: 9px; }
+.dyn-grid-2 { display: grid; grid-template-columns: 140px 1fr; gap: 10px; }
+.dyn-grid-3 { display: grid; grid-template-columns: 140px 1fr 100px; gap: 10px; }
+
+/* Buttons */
+.remove-btn {
+  position: absolute; top: 10px; right: 10px;
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-family: var(--fm); font-size: .6rem; letter-spacing: 1px; transition: color .2s;
+}
+.remove-btn:hover { color: var(--red); }
+.remove-btn-icon {
+  background: none; border: none; color: #444; cursor: pointer;
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  border-radius: 3px; font-size: .9rem; transition: all .2s;
+}
+.remove-btn-icon:hover { background: rgba(225,29,72,.12); color: var(--red); }
+.add-btn {
+  width: 100%; background: none; border: 1px dashed var(--border2); color: var(--muted);
+  padding: 9px; border-radius: 3px; cursor: pointer; font-family: var(--fm);
+  font-size: .6rem; letter-spacing: 2px; text-transform: uppercase; transition: all .2s;
+  margin-top: 2px;
+}
+.add-btn:hover { border-color: var(--green); color: var(--green); }
+.add-season-btn {
+  width: 100%; background: none; border: 1px dashed rgba(74,222,128,.3);
+  color: var(--green); padding: 11px; border-radius: 3px; cursor: pointer;
+  font-family: var(--fm); font-size: .6rem; letter-spacing: 2px;
+  text-transform: uppercase; transition: all .2s; margin-top: 4px;
+}
+.add-season-btn:hover { background: rgba(74,222,128,.05); border-color: var(--green); }
+
+/* Step nav buttons */
+.step-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.btn-back {
+  background: none; border: 1px solid var(--border2); color: var(--muted);
+  padding: 10px 22px; border-radius: 3px; font-family: var(--fb);
+  font-weight: 700; font-size: .88rem; cursor: pointer; letter-spacing: 1px; transition: all .2s;
+}
+.btn-back:hover { border-color: var(--text); color: var(--text); }
+.btn-next {
+  background: var(--green); border: 1px solid var(--green); color: #000;
+  padding: 10px 24px; border-radius: 3px; font-family: var(--fb);
+  font-weight: 700; font-size: .88rem; cursor: pointer; letter-spacing: 1px; transition: all .2s;
+}
+.btn-next:hover { background: #22c55e; }
+.btn-generate {
+  background: var(--gold); border: 1px solid var(--gold); color: #000;
+  padding: 12px 30px; border-radius: 3px; font-family: var(--fb);
+  font-weight: 700; font-size: .95rem; cursor: pointer; letter-spacing: 1px; transition: all .2s;
+  box-shadow: 0 0 24px rgba(245,197,24,.2);
+}
+.btn-generate:hover { background: #ffd700; box-shadow: 0 0 36px rgba(245,197,24,.3); }
+
+/* Review table */
+.review-table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+.review-table td { padding: 7px 0; border-bottom: 1px solid var(--border); font-weight: 600; vertical-align: top; }
+.review-table td:first-child { color: var(--muted); font-family: var(--fm); font-size: .58rem; letter-spacing: 1.5px; text-transform: uppercase; width: 34%; padding-right: 12px; padding-top: 9px; }
+.review-ok   { color: var(--green); }
+.review-warn { color: var(--gold); }
+.review-miss { color: var(--red); }
+
+/* ── OUTPUT PANEL ── */
+.output-panel {
+  background: #0c0c0c; display: flex; flex-direction: column;
+  position: sticky; top: 100px; height: calc(100vh - 100px);
+}
+@media (max-width: 900px) {
+  .output-panel { position: static; height: 400px; border-top: 1px solid var(--border); }
+}
+.output-hdr {
+  padding: 13px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.output-hdr-title { font-family: var(--fm); font-size: .6rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+.output-actions { display: flex; gap: 7px; }
+.out-btn {
+  padding: 5px 12px; border-radius: 2px; font-family: var(--fm);
+  font-size: .56rem; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: all .2s;
+}
+.out-btn-copy { background: none; border: 1px solid var(--border2); color: var(--muted); }
+.out-btn-copy:hover, .out-btn-copy.copied { border-color: var(--green); color: var(--green); }
+.out-btn-dl { background: var(--green); border: 1px solid var(--green); color: #000; font-weight: 700; }
+.out-btn-dl:hover { background: #22c55e; }
+.out-btn-dl:disabled, .out-btn-copy:disabled { opacity: .3; cursor: not-allowed; }
+
+.output-placeholder {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 32px; text-align: center; color: var(--muted);
+}
+.output-placeholder .pl-icon { font-size: 3rem; opacity: .2; }
+.output-placeholder p { font-family: var(--fm); font-size: .6rem; letter-spacing: 2px; text-transform: uppercase; line-height: 2.2; }
+
+.output-code {
+  flex: 1; overflow-y: auto; padding: 14px 18px;
+  font-family: var(--fm); font-size: .58rem; line-height: 1.75;
+  color: #555; white-space: pre; tab-size: 2; display: none;
+}
+.output-code::-webkit-scrollbar { width: 3px; }
+.output-code::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* ── MODAL ── */
+.modal-backdrop {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.88); z-index: 600;
+  align-items: center; justify-content: center;
+}
+.modal-backdrop.open { display: flex; animation: fadeIn .15s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 28px; max-width: 400px; width: 92%;
+  animation: slideUp .2s ease;
+}
+@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-icon { font-size: 1.8rem; margin-bottom: 10px; }
+.modal-title { font-family: var(--fh); font-size: 1.3rem; letter-spacing: 2px; color: var(--gold); margin-bottom: 8px; }
+.modal-body { font-size: .83rem; color: #bbb; line-height: 1.7; margin-bottom: 20px; }
+.modal-btns { display: flex; gap: 9px; justify-content: flex-end; }
+.modal-btn { padding: 8px 18px; border-radius: 3px; font-family: var(--fb); font-weight: 700; font-size: .85rem; cursor: pointer; transition: all .2s; }
+.modal-cancel { background: none; border: 1px solid var(--border2); color: var(--muted); }
+.modal-cancel:hover { border-color: var(--text); color: var(--text); }
+.modal-yes { background: rgba(225,29,72,.15); border: 1px solid rgba(225,29,72,.4); color: #f87171; }
+.modal-yes:hover { background: rgba(225,29,72,.25); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--green); color: #000; padding: 8px 22px; border-radius: 3px;
+  font-family: var(--fm); font-size: .65rem; letter-spacing: 2px; text-transform: uppercase;
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1); z-index: 9999; font-weight: 700;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+  MODE PICKER
+═══════════════════════════════════════════ -->
+<div class="mode-screen" id="mode-screen">
+  <div class="mode-logo">NET<span>INIMA</span></div>
+  <div class="mode-tagline">Show Page Generator</div>
+  <div class="mode-question">What are you creating?</div>
+  <div class="mode-cards">
+
+    <div class="mode-card film" onclick="selectMode('film')">
+      <div class="mode-icon">🎬</div>
+      <div class="mode-card-title">Film</div>
+      <div class="mode-card-desc">A single standalone video — short film, one-off, or feature-length machinima.</div>
+    </div>
+
+    <div class="mode-card series" onclick="selectMode('series')">
+      <div class="mode-icon">📺</div>
+      <div class="mode-card-title">Series</div>
+      <div class="mode-card-desc">Multiple episodes across one or more seasons with a season-tab episode list.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  APP SHELL
+═══════════════════════════════════════════ -->
+<div class="app-shell" id="app-shell">
+
+  <div class="app-header">
+    <div class="header-logo">NET<span>INIMA</span></div>
+    <div class="header-center">
+      <div class="mode-badge" id="mode-badge"></div>
+    </div>
+    <button class="switch-btn" onclick="switchMode()">Switch Mode</button>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div class="steps-nav" id="steps-nav"></div>
+
+  <div class="app-main">
+
+    <!-- FORM -->
+    <div class="form-panel" id="form-panel"></div>
+
+    <!-- OUTPUT -->
+    <div class="output-panel">
+      <div class="output-hdr">
+        <div class="output-hdr-title">Generated HTML</div>
+        <div class="output-actions">
+          <button class="out-btn out-btn-copy" id="btn-copy" onclick="copyOutput()" disabled>Copy</button>
+          <button class="out-btn out-btn-dl"   id="btn-dl"   onclick="dlOutput()"   disabled>⬇ Download</button>
+        </div>
+      </div>
+      <div class="output-placeholder" id="out-placeholder">
+        <div class="pl-icon">📄</div>
+        <p>Fill in the form &amp;<br>click Generate<br>to see your HTML</p>
+      </div>
+      <pre class="output-code" id="out-code"></pre>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  MODAL
+═══════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-icon">⚠️</div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body"  id="modal-body"></div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-cancel" onclick="modalCancel()">← Go Back &amp; Fill In</button>
+      <button class="modal-btn modal-yes"    onclick="modalConfirm()">Yes, Remove It</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════════
+  JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── STATE ──
+let mode = null;
+let step = 0;
+let stars = 5;
+let theme = 't-night';
+let html  = '';
+let seasonCount  = 0;
+let epCounters   = {};
+let ssCount      = 0;
+let relCount     = 0;
+let confirmQueue = [];
+let confirmIdx   = 0;
+let confirmCb    = null;
+
+// ── STEP DEFINITIONS ──
+function getSteps() {
+  if (mode === 'film') return [
+    { id:'basic',       label:'1 · Basics' },
+    { id:'hero',        label:'2 · Hero' },
+    { id:'trailer',     label:'3 · Trailer' },
+    { id:'screenshots', label:'4 · Screenshots' },
+    { id:'about',       label:'5 · About' },
+    { id:'related',     label:'6 · Related' },
+    { id:'review',      label:'7 · Generate' },
+  ];
+  return [
+    { id:'basic',       label:'1 · Basics' },
+    { id:'hero',        label:'2 · Hero' },
+    { id:'trailer',     label:'3 · Trailer' },
+    { id:'episodes',    label:'4 · Episodes' },
+    { id:'screenshots', label:'5 · Screenshots' },
+    { id:'about',       label:'6 · About' },
+    { id:'related',     label:'7 · Related' },
+    { id:'review',      label:'8 · Generate' },
+  ];
+}
+
+// ── SELECT MODE ──
+function selectMode(m) {
+  mode = m;
+  document.getElementById('mode-screen').style.display = 'none';
+  const shell = document.getElementById('app-shell');
+  shell.classList.add('visible');
+
+  const badge = document.getElementById('mode-badge');
+  badge.textContent = m === 'film' ? '🎬 Film' : '📺 Series';
+  badge.className   = 'mode-badge ' + m;
+
+  buildNav();
+  buildForm();
+  goStep(0);
+}
+
+function switchMode() {
+  if (!confirm('Switch mode? Inputs will be cleared.')) return;
+  mode = null; step = 0; stars = 5; theme = 't-night';
+  html = ''; seasonCount = 0; epCounters = {}; ssCount = 0; relCount = 0;
+  document.getElementById('app-shell').classList.remove('visible');
+  document.getElementById('mode-screen').style.display = 'flex';
+  setOutput(false);
+}
+
+// ── BUILD NAV TABS ──
+function buildNav() {
+  const nav = document.getElementById('steps-nav');
+  nav.innerHTML = '';
+  getSteps().forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'step-tab';
+    el.id = 'tab-' + i;
+    el.textContent = s.label;
+    el.onclick = () => goStep(i);
+    nav.appendChild(el);
+  });
+}
+
+// ── BUILD ALL FORM PAGES ──
+function buildForm() {
+  const panel = document.getElementById('form-panel');
+  panel.innerHTML = '';
+  ssCount = 0; relCount = 0; seasonCount = 0; epCounters = {};
+  const steps = getSteps();
+  steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'step-page';
+    div.id = 'page-' + i;
+    div.innerHTML = pageHTML(s.id, i, steps.length);
+    panel.appendChild(div);
+  });
+  // seed rows
+  if (mode === 'series') { addSeason(); addSeason(); }
+  addSs(); addSs(); addSs(); addSs();
+  addRel(); addRel();
+}
+
+// ── GO TO STEP ──
+function goStep(n) {
+  // mark old tab
+  const tabs  = document.querySelectorAll('.step-tab');
+  const pages = document.querySelectorAll('.step-page');
+  tabs[step]?.classList.remove('active');
+  pages[step]?.classList.remove('active');
+  if (step < n) tabs[step]?.classList.add('done');
+
+  step = n;
+  tabs[n]?.classList.remove('done');
+  tabs[n]?.classList.add('active');
+  pages[n]?.classList.add('active');
+
+  const total = getSteps().length - 1;
+  document.getElementById('progress-fill').style.width = ((n / total) * 100) + '%';
+
+  if (getSteps()[n].id === 'review') buildReview();
+  document.querySelector('.form-panel').scrollTop = 0;
+}
+
+function nextStep() { if (step < getSteps().length - 1) goStep(step + 1); }
+function prevStep() { if (step > 0) goStep(step - 1); }
+
+// ── PAGE HTML ──
+function pageHTML(id, i, total) {
+  const isLast = i === total - 1;
+  const navBtns = `
+    <div class="step-nav">
+      ${i > 0 ? `<button class="btn-back" onclick="prevStep()">← Back</button>` : '<div></div>'}
+      ${isLast
+        ? `<button class="btn-generate" onclick="startGenerate()">⚡ Generate Page</button>`
+        : `<button class="btn-next" onclick="nextStep()">Next →</button>`}
+    </div>`;
+
+  // ── BASIC INFO ──
+  if (id === 'basic') {
+    const seriesOnly = mode === 'series' ? `
+      <div class="field-row">
+        <div class="field"><label>Total Seasons</label><input type="text" id="f-seasons" placeholder="e.g. 2 Seasons" /></div>
+        <div class="field"><label>Total Episodes</label><input type="text" id="f-ep-count" placeholder="e.g. 12 Episodes" /></div>
+      </div>
+      <div class="field"><label>Avg Runtime</label><input type="text" id="f-runtime" placeholder="e.g. 11 min avg" /></div>` : `
+      <div class="field"><label>Runtime</label><input type="text" id="f-runtime" placeholder="e.g. 4:22" /></div>`;
+    return `
+      <div class="step-heading">Basic Info</div>
+      <div class="step-sub">Core details shown on the hero and sidebar.</div>
+      <div class="field"><label>Title <span class="req">*</span></label><input type="text" id="f-title" placeholder="Your ${mode === 'film' ? 'film' : 'series'} title…" /></div>
+      <div class="field-row">
+        <div class="field"><label>Creator / Studio <span class="req">*</span></label><input type="text" id="f-creator" placeholder="e.g. Cratin Studios" /></div>
+        <div class="field"><label>Year</label><input type="text" id="f-year" placeholder="2026" value="2026" /></div>
+      </div>
+      ${seriesOnly}
+      <div class="field"><label>View Count <span class="hint">leave blank to hide</span></label><input type="text" id="f-views" placeholder="e.g. 1.5M views" /></div>
+      <div class="field"><label>Star Rating</label>
+        <div class="stars-row" id="stars-row">
+          ${[1,2,3,4,5].map(n=>`<button class="star-btn lit" onclick="setStar(${n})">★</button>`).join('')}
+        </div>
+      </div>
+      <div class="field"><label>Numeric Rating</label><input type="text" id="f-rating" placeholder="9.0" value="9.0" /></div>
+      <div class="field"><label>Genres <span class="hint">click to pick, or add custom</span></label>
+        <div class="genre-chips" id="genre-chips">
+          ${['Action','Adventure','Comedy','Drama','Horror','Roleplay','SMP','School','Thriller','Survival','War/PvP','Lore'].map(g=>`<div class="genre-chip" onclick="toggleGenre(this)">${g}</div>`).join('')}
+        </div>
+        <div class="genre-add-row">
+          <input type="text" id="genre-custom" placeholder="Custom genre…" onkeydown="if(event.key==='Enter')addGenre()" />
+          <button class="btn-sm" onclick="addGenre()">+ Add</button>
+        </div>
+      </div>
+      ${navBtns}`;
+  }
+
+  // ── HERO ──
+  if (id === 'hero') return `
+    <div class="step-heading">Hero Banner</div>
+    <div class="step-sub">The big background image at the top of the show page.</div>
+    <div class="field">
+      <label>Hero YouTube Video ID <span class="req">*</span> <span class="hint">the part after ?v= in the URL</span></label>
+      <input type="text" id="f-hero-yt" placeholder="e.g. jEGOMYHFFMw" oninput="ytPreview('f-hero-yt','yt-hero-prev')" />
+      <div class="yt-preview"><img class="yt-thumb" id="yt-hero-prev" /></div>
+    </div>
+    <div class="field"><label>Fallback Theme <span class="hint">shown if thumbnail fails to load</span></label>
+      <div class="theme-grid">
+        ${[
+          ['t-night', 'linear-gradient(#0d1b2a 55%,#1a3a1a)', 'Night'],
+          ['t-cave',  'linear-gradient(#111 55%,#2a1800)',     'Cave'],
+          ['t-nether','linear-gradient(#1a0500 55%,#8b1a00)',  'Nether'],
+          ['t-end',   'linear-gradient(#0a0014 55%,#2d0057)',  'The End'],
+          ['t-ocean', 'linear-gradient(#001a3a 55%,#0077b6)',  'Ocean'],
+          ['t-village','linear-gradient(#87ceeb 55%,#5a8a3c)', 'Village'],
+          ['t-desert','linear-gradient(#d4a853 55%,#c8860a)',  'Desert'],
+          ['t-snow',  'linear-gradient(#c9e8ff 55%,#fff)',     'Snow'],
+        ].map(([cls,bg,lbl]) => `
+          <div class="theme-opt${cls==='t-night'?' on':''}" onclick="setTheme(this,'${cls}')" data-cls="${cls}">
+            <div class="theme-swatch" style="background:${bg}"></div>${lbl}
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Short Description <span class="req">*</span> <span class="hint">1–2 sentences shown on the hero</span></label>
+      <textarea id="f-short-desc" placeholder="A punchy hook that makes people want to watch…" rows="3"></textarea>
+    </div>
+    ${navBtns}`;
+
+  // ── TRAILER ──
+  if (id === 'trailer') return `
+    <div class="step-heading">Trailer</div>
+    <div class="step-sub">Leave blank to remove the trailer section from the page.</div>
+    <div class="field">
+      <label>Trailer YouTube Video ID <span class="hint">leave blank to remove trailer section</span></label>
+      <input type="text" id="f-trailer-yt" placeholder="e.g. 5THqnEpMZMo" oninput="ytPreview('f-trailer-yt','yt-trailer-prev')" />
+      <div class="yt-preview"><img class="yt-thumb" id="yt-trailer-prev" /></div>
+    </div>
+    ${navBtns}`;
+
+  // ── EPISODES (series only) ──
+  if (id === 'episodes') return `
+    <div class="step-heading">Episodes</div>
+    <div class="step-sub">Add seasons and episodes. Each season gets its own clickable tab in the sidebar.</div>
+    <div class="info-note">Season tabs switch automatically. Episode IDs and <code>onclick</code> values are generated for you.</div>
+    <div class="season-builder" id="season-builder"></div>
+    <button class="add-season-btn" onclick="addSeason()">+ Add Season</button>
+    ${navBtns}`;
+
+  // ── SCREENSHOTS ──
+  if (id === 'screenshots') return `
+    <div class="step-heading">Screenshots</div>
+    <div class="step-sub">Leave a YouTube ID blank to skip that screenshot. Captions are optional.</div>
+    <div id="ss-rows"></div>
+    <button class="add-btn" onclick="addSs()">+ Add Screenshot</button>
+    ${navBtns}`;
+
+  // ── ABOUT ──
+  if (id === 'about') return `
+    <div class="step-heading">About</div>
+    <div class="step-sub">Full description below the screenshots. Each box is a separate paragraph.</div>
+    <div class="field"><label>Paragraph 1 <span class="req">*</span></label><textarea id="f-about1" placeholder="Main description…" rows="4"></textarea></div>
+    <div class="field"><label>Paragraph 2 <span class="hint">optional</span></label><textarea id="f-about2" placeholder="More details…" rows="3"></textarea></div>
+    <div class="field"><label>Paragraph 3 <span class="hint">optional</span></label><textarea id="f-about3" placeholder="Extra info…" rows="3"></textarea></div>
+    ${navBtns}`;
+
+  // ── RELATED ──
+  if (id === 'related') return `
+    <div class="step-heading">Related Shows</div>
+    <div class="step-sub">Links in the "More Like This" sidebar. Leave all blank to show "More shows coming soon."</div>
+    <div id="rel-rows"></div>
+    <button class="add-btn" onclick="addRel()">+ Add Related Show</button>
+    ${navBtns}`;
+
+  // ── REVIEW / GENERATE ──
+  if (id === 'review') return `
+    <div class="step-heading">Review &amp; Generate</div>
+    <div class="step-sub">Check your inputs, then hit Generate. Blank optional sections will be removed.</div>
+    <div id="review-table"></div>
+    <div class="info-note" style="margin-top:16px">
+      Save the output as <strong>shows/your-show-name.html</strong>, then add it to <strong>shows.js</strong> on the main Netinima repo to appear on the homepage.
+    </div>
+    ${navBtns}`;
+
+  return '';
+}
+
+// ── STARS ──
+function setStar(n) {
+  stars = n;
+  document.querySelectorAll('.star-btn').forEach((b, i) => b.classList.toggle('lit', i < n));
+}
+function getStars() { return '★'.repeat(stars) + '☆'.repeat(5 - stars); }
+
+// ── GENRES ──
+function toggleGenre(el) { el.classList.toggle('on'); }
+function addGenre() {
+  const inp = document.getElementById('genre-custom');
+  const val = inp.value.trim(); if (!val) return;
+  const chip = document.createElement('div');
+  chip.className = 'genre-chip on';
+  chip.textContent = val;
+  chip.onclick = () => toggleGenre(chip);
+  document.getElementById('genre-chips').appendChild(chip);
+  inp.value = '';
+}
+function getGenres() { return [...document.querySelectorAll('.genre-chip.on')].map(c => c.textContent); }
+
+// ── THEME ──
+function setTheme(el, cls) {
+  document.querySelectorAll('.theme-opt').forEach(o => o.classList.remove('on'));
+  el.classList.add('on');
+  theme = cls;
+}
+
+// ── YT THUMB PREVIEW ──
+function ytPreview(inpId, imgId) {
+  const id  = (document.getElementById(inpId)||{value:''}).value.trim();
+  const img = document.getElementById(imgId);
+  if (!img) return;
+  if (id.length > 5) { img.src = `https://img.youtube.com/vi/${id}/mqdefault.jpg`; img.classList.add('show'); }
+  else img.classList.remove('show');
+}
+
+// ── SEASON BUILDER ──
+function addSeason() {
+  const n = ++seasonCount;
+  const builder = document.getElementById('season-builder');
+  if (!builder) return;
+  epCounters[n] = 0;
+  const div = document.createElement('div');
+  div.className = 'season-block';
+  div.id = `sb-${n}`;
+  div.innerHTML = `
+    <div class="season-block-hdr">
+      <div class="season-block-hdr-title">Season ${n}</div>
+      ${n > 1 ? `<button class="remove-btn" style="position:static" onclick="removeSeason(${n})">✕ Remove</button>` : ''}
+    </div>
+    <div class="season-block-body" id="sb-eps-${n}">
+      <div class="ep-row-hdr">
+        <span>Episode Title</span><span>Duration</span><span>YouTube ID</span><span></span>
+      </div>
+    </div>
+    <div style="padding:0 14px 12px">
+      <button class="add-btn" onclick="addEp(${n})">+ Add Episode to Season ${n}</button>
+    </div>`;
+  builder.appendChild(div);
+  addEp(n); addEp(n); addEp(n);
+}
+function removeSeason(n) { document.getElementById(`sb-${n}`)?.remove(); }
+function addEp(sn) {
+  if (!epCounters[sn]) epCounters[sn] = 0;
+  const idx = epCounters[sn]++;
+  const row = document.createElement('div');
+  row.className = 'ep-row';
+  row.id = `ep-${sn}-${idx}`;
+  row.innerHTML = `
+    <input type="text" id="ept-${sn}-${idx}" placeholder="Episode title…" />
+    <input type="text" id="epd-${sn}-${idx}" placeholder="09:17" />
+    <input type="text" id="epy-${sn}-${idx}" placeholder="YouTube ID" />
+    <button class="remove-btn-icon" onclick="document.getElementById('ep-${sn}-${idx}').remove()" title="Remove">✕</button>`;
+  document.getElementById(`sb-eps-${sn}`)?.appendChild(row);
+}
+function getSeasonData() {
+  const data = {};
+  document.querySelectorAll('[id^="sb-"]:not([id^="sb-eps"])').forEach(block => {
+    const sn = parseInt(block.id.split('-')[1]);
+    const eps = [];
+    block.querySelectorAll('[id^="ep-"]:not([id^="eps"])').forEach(row => {
+      const parts = row.id.split('-');
+      const s = parts[1], idx = parts[2];
+      const title = v(`ept-${s}-${idx}`), dur = v(`epd-${s}-${idx}`), yt = v(`epy-${s}-${idx}`);
+      if (title || yt) eps.push({ n: eps.length + 1, title, dur, yt });
+    });
+    if (eps.length) data[sn] = eps;
+  });
+  return data;
+}
+
+// ── SCREENSHOTS ──
+function addSs() {
+  const n = ++ssCount;
+  const c = document.getElementById('ss-rows');
+  if (!c) return;
+  const div = document.createElement('div');
+  div.className = 'dyn-row'; div.id = `ss-${n}`;
+  div.innerHTML = `
+    <div class="dyn-row-num">Screenshot ${n}</div>
+    <button class="remove-btn" onclick="document.getElementById('ss-${n}').remove()">✕ Remove</button>
+    <div class="dyn-grid-2">
+      <div class="field" style="margin:0">
+        <label>YouTube ID</label>
+        <input type="text" id="ss-yt-${n}" placeholder="VIDEO_ID" oninput="ytPreview('ss-yt-${n}','ss-prev-${n}')" />
+        <div class="yt-preview" style="margin-top:6px"><img class="yt-thumb" id="ss-prev-${n}" /></div>
+      </div>
+      <div class="field" style="margin:0">
+        <label>Caption <span class="hint">optional</span></label>
+        <input type="text" id="ss-cap-${n}" placeholder="Leave blank for no caption" />
+      </div>
+    </div>`;
+  c.appendChild(div);
+}
+function getSsData() {
+  return [...document.querySelectorAll('[id^="ss-"]')]
+    .filter(el => el.classList.contains('dyn-row'))
+    .map(el => {
+      const n = el.id.split('-')[1];
+      return { yt: v(`ss-yt-${n}`), cap: v(`ss-cap-${n}`) };
+    }).filter(s => s.yt);
+}
+
+// ── RELATED ──
+function addRel() {
+  const n = ++relCount;
+  const c = document.getElementById('rel-rows');
+  if (!c) return;
+  const div = document.createElement('div');
+  div.className = 'dyn-row'; div.id = `rel-${n}`;
+  div.innerHTML = `
+    <div class="dyn-row-num">Related Show ${n}</div>
+    <button class="remove-btn" onclick="document.getElementById('rel-${n}').remove()">✕ Remove</button>
+    <div class="dyn-grid-3">
+      <div class="field" style="margin:0">
+        <label>YouTube ID</label>
+        <input type="text" id="rel-yt-${n}" placeholder="VIDEO_ID" oninput="ytPreview('rel-yt-${n}','rel-prev-${n}')" />
+        <div class="yt-preview" style="margin-top:5px"><img class="yt-thumb" id="rel-prev-${n}" /></div>
+      </div>
+      <div class="field" style="margin:0">
+        <label>Show Title</label>
+        <input type="text" id="rel-title-${n}" placeholder="Show name…" />
+      </div>
+      <div class="field" style="margin:0">
+        <label>File <span class="hint">e.g. class-25.html</span></label>
+        <input type="text" id="rel-file-${n}" placeholder="show.html" />
+      </div>
+    </div>
+    <div class="field" style="margin-top:8px;margin-bottom:0">
+      <label>Meta <span class="hint">e.g. 1 Season · ★★★★★</span></label>
+      <input type="text" id="rel-meta-${n}" placeholder="Film · ★★★★★" />
+    </div>`;
+  c.appendChild(div);
+}
+function getRelData() {
+  return [...document.querySelectorAll('[id^="rel-"]')]
+    .filter(el => el.classList.contains('dyn-row'))
+    .map(el => {
+      const n = el.id.split('-')[1];
+      return { yt: v(`rel-yt-${n}`), title: v(`rel-title-${n}`), file: v(`rel-file-${n}`), meta: v(`rel-meta-${n}`) };
+    }).filter(r => r.title || r.yt);
+}
+
+// ── HELPERS ──
+function v(id)  { return (document.getElementById(id)||{value:''}).value.trim(); }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── REVIEW ──
+function buildReview() {
+  const title = v('f-title') || '(untitled)';
+  const hero  = v('f-hero-yt');
+  const ss    = getSsData();
+  const rel   = getRelData();
+  const genres = getGenres();
+  let epSummary = mode === 'film'
+    ? (hero ? '1 Film' : '<span class="review-miss">No video ID set</span>')
+    : (() => {
+        const d = getSeasonData();
+        const keys = Object.keys(d);
+        return keys.length ? keys.map(sn => `S${sn}: ${d[sn].length} ep`).join(', ') : '<span class="review-warn">No episodes added</span>';
+      })();
+  document.getElementById('review-table').innerHTML = `
+    <table class="review-table">
+      <tr><td>Title</td><td><strong>${esc(title)}</strong></td></tr>
+      <tr><td>Creator</td><td>${esc(v('f-creator')) || '<span class="review-warn">Not set</span>'}</td></tr>
+      <tr><td>Year</td><td>${esc(v('f-year') || '2026')}</td></tr>
+      <tr><td>Type</td><td>${mode === 'film' ? '🎬 Film' : '📺 Series'}</td></tr>
+      <tr><td>Rating</td><td>${getStars()} ${v('f-rating') || '9.0'}/10</td></tr>
+      <tr><td>Genres</td><td>${genres.length ? genres.join(', ') : '<span class="review-miss">None selected</span>'}</td></tr>
+      <tr><td>Hero Video</td><td>${hero ? `<span class="review-ok">${hero}</span>` : '<span class="review-miss">Missing — required!</span>'}</td></tr>
+      <tr><td>Trailer</td><td>${v('f-trailer-yt') || '<span style="color:#444">None</span>'}</td></tr>
+      <tr><td>Episodes</td><td>${epSummary}</td></tr>
+      <tr><td>Screenshots</td><td>${ss.length ? `<span class="review-ok">${ss.length} added</span>` : '<span style="color:#444">None</span>'}</td></tr>
+      <tr><td>Related</td><td>${rel.length ? `<span class="review-ok">${rel.length} added</span>` : '<span style="color:#444">None</span>'}</td></tr>
+    </table>`;
+}
+
+// ── CONFIRM QUEUE ──
+function startGenerate() {
+  confirmQueue = [];
+  const trailerIdx = getSteps().findIndex(s => s.id === 'trailer');
+  if (!v('f-trailer-yt')) confirmQueue.push({ title:'No Trailer', body:'The <strong>trailer section</strong> will be removed from the page.', step: trailerIdx });
+  if (!getSsData().length) confirmQueue.push({ title:'No Screenshots', body:'The <strong>screenshots section</strong> will be removed from the page.', step: getSteps().findIndex(s=>s.id==='screenshots') });
+  if (!getRelData().length) confirmQueue.push({ title:'No Related Shows', body:'The sidebar will show <strong>"More shows coming soon."</strong>', step: getSteps().findIndex(s=>s.id==='related') });
+  confirmIdx = 0;
+  runQueue();
+}
+function runQueue() {
+  if (confirmIdx >= confirmQueue.length) { doGenerate(); return; }
+  const item = confirmQueue[confirmIdx];
+  document.getElementById('modal-title').textContent = item.title;
+  document.getElementById('modal-body').innerHTML = item.body + '<br><br>Continue and remove that section?';
+  document.getElementById('modal').classList.add('open');
+  confirmCb = () => { confirmIdx++; runQueue(); };
+}
+function modalConfirm() { document.getElementById('modal').classList.remove('open'); if (confirmCb) confirmCb(); }
+function modalCancel() {
+  document.getElementById('modal').classList.remove('open');
+  const item = confirmQueue[confirmIdx];
+  if (item) goStep(item.step);
+}
+
+// ── GENERATE ──
+function doGenerate() { mode === 'film' ? genFilm() : genSeries(); }
+
+function sharedHead(title) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(title)} — Netinima</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../show.css" />
+</head>
+<body class="page-enter">`;
+}
+
+function sharedLightbox() {
+  return `\n<div class="lightbox" id="lightbox" onclick="closeLB(event)">
+  <div class="lb-inner">
+    <button class="lb-close" onclick="closeLB()">✕ CLOSE</button>
+    <iframe id="lb-iframe" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+  </div>
+</div>`;
+}
+
+function sharedNav() {
+  return `\n<nav id="nav">
+  <a class="nav-logo" href="../index.html">NET<span>INIMA</span></a>
+  <ul class="nav-links">
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="#">Series</a></li>
+    <li><a href="#">Films</a></li>
+    <li><a href="#">Shorts</a></li>
+  </ul>
+  <div class="nav-right">
+    <input class="nav-search" id="nav-search-input" type="text" placeholder="Search shows…" />
+    <div class="nav-avatar">🎮</div>
+  </div>
+</nav>`;
+}
+
+function heroHTML(title, ytId, shortDesc, metaExtra, btnsHTML) {
+  const genres = getGenres().map(g => `      <span class="genre-tag">${esc(g)}</span>`).join('\n');
+  const rating = v('f-rating') || '9.0';
+  const year   = v('f-year') || '2026';
+  return `\n<div class="show-hero">
+  <div class="show-hero-bg">
+    <img src="https://img.youtube.com/vi/${ytId}/maxresdefault.jpg"
+      onerror="this.style.display='none';this.nextElementSibling.style.display='block'" alt="${esc(title)}" />
+    <div class="fallback-bg ${theme}" style="display:none;width:100%;height:100%"></div>
+  </div>
+  <div class="show-hero-overlay"></div>
+  <div class="show-hero-content">
+    <a class="show-back" href="../index.html">← Back to Netinima</a>
+    <div class="genre-row">
+${genres || '      <span class="genre-tag">Genre</span>'}
+    </div>
+    <h1 class="show-title">${esc(title)}</h1>
+    <div class="show-meta">
+      <span class="stars">${getStars()}</span>
+      <span class="dot"></span><span>${rating}/10</span>
+      <span class="dot"></span><span>${esc(year)}</span>${metaExtra}
+    </div>
+    <p class="show-desc-short">${esc(shortDesc)}</p>
+    <div class="show-btns">
+${btnsHTML}
+    </div>
+  </div>
+</div>`;
+}
+
+function trailerSectionHTML() {
+  const yt = v('f-trailer-yt');
+  if (!yt) return '';
+  return `
+      <div class="trailer-section">
+        <h3>Official Trailer</h3>
+        <div class="trailer-wrap">
+          <div class="trailer-thumb" onclick="openLB('${yt}')">
+            <img src="https://img.youtube.com/vi/${yt}/mqdefault.jpg" onerror="this.style.display='none'" alt="Trailer" />
+            <div class="trailer-play">▶</div>
+            <div class="trailer-badge">▶ TRAILER</div>
+          </div>
+        </div>
+      </div>`;
+}
+
+function ssSectionHTML() {
+  const ss = getSsData();
+  if (!ss.length) return '';
+  const imgs = ss.map(s => `          <div class="gallery-img">
+            <img src="https://img.youtube.com/vi/${s.yt}/mqdefault.jpg" onerror="this.style.display='none'" alt="Screenshot" style="width:100%;height:100%;object-fit:cover;display:block" />${s.cap ? `\n            <div class="gallery-img-lbl">${esc(s.cap)}</div>` : ''}
+          </div>`).join('\n');
+  return `
+      <div class="gallery-section">
+        <h3>Screenshots</h3>
+        <div class="gallery">
+${imgs}
+        </div>
+      </div>`;
+}
+
+function aboutHTML(heading) {
+  const paras = [v('f-about1'), v('f-about2'), v('f-about3')].filter(Boolean)
+    .map(p => `          <p>${esc(p)}</p>`).join('\n');
+  return `
+      <div class="about-section">
+        <h3>${heading}</h3>
+        <div class="about-text">
+${paras || '          <p>Description coming soon.</p>'}
+        </div>
+      </div>`;
+}
+
+function relatedHTML() {
+  const rel = getRelData();
+  if (!rel.length) return `        <p style="font-size:.8rem;color:var(--muted);font-weight:600">More shows coming soon.</p>`;
+  return rel.map(r => `        <a class="related-item" href="../shows/${r.file || '#'}">
+          <div class="related-thumb"><img src="https://img.youtube.com/vi/${r.yt}/mqdefault.jpg" onerror="this.style.display='none'" alt="" /></div>
+          <div class="related-info"><div class="related-title">${esc(r.title)}</div><div class="related-meta">${esc(r.meta)}</div></div>
+        </a>`).join('\n');
+}
+
+function sharedFooter(year) {
+  return `\n<footer>
+  <div>
+    <div class="footer-logo">NET<span>INIMA</span></div>
+    <p class="footer-tagline">The premier destination for Minecraft machinima. Stories built block by block, frame by frame.</p>
+  </div>
+  <div class="footer-col">
+    <h4>Browse</h4>
+    <a href="../index.html">Home</a><a href="#">All Series</a><a href="#">Top Rated</a>
+  </div>
+  <div class="footer-col">
+    <h4>Community</h4>
+    <a href="https://forms.gle/u8sR4SW6UH8DXyA67" target="_blank" rel="noopener">Submit Your Machinima</a>
+    <a href="#">Discord Server</a>
+  </div>
+  <div class="footer-bottom">
+    <p>© ${esc(year)} Netinima · Not affiliated with Mojang or Microsoft</p>
+    <p>Built in the Overworld ⛏</p>
+  </div>
+</footer>`;
+}
+
+function sharedPlayerScript(closeLBNeeded = true) {
+  return `
+function openLB(ytId) {
+  document.getElementById('lb-iframe').src = \`https://www.youtube.com/embed/\${ytId}?autoplay=1&rel=0\`;
+  document.getElementById('lightbox').classList.add('lb-open');
+}
+function closeLB(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('lightbox').classList.remove('lb-open');
+  document.getElementById('lb-iframe').src = '';
+}
+window.addEventListener('scroll', () => document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 40));`;
+}
+
+// ── GENERATE FILM ──
+function genFilm() {
+  const title   = v('f-title') || 'Your Film Title';
+  const creator = v('f-creator') || 'Your Studio';
+  const year    = v('f-year') || '2026';
+  const runtime = v('f-runtime');
+  const views   = v('f-views');
+  const rating  = v('f-rating') || '9.0';
+  const heroYt  = v('f-hero-yt') || 'FILM_VIDEO_ID';
+  const desc    = v('f-short-desc') || '';
+  const trailerYt = v('f-trailer-yt');
+
+  const metaExtra = [
+    `\n      <span class="dot"></span><span>Film</span>`,
+    runtime ? `\n      <span class="dot"></span><span>${esc(runtime)}</span>` : '',
+    views   ? `\n      <span class="dot"></span><span>${esc(views)}</span>`   : '',
+  ].join('');
+
+  const btns = [
+    `      <button class="btn btn-primary" onclick="playFilm()">▶&nbsp; Watch Now</button>`,
+    trailerYt ? `      <button class="btn btn-secondary" onclick="openLB('${trailerYt}')">🎬&nbsp; Watch Trailer</button>` : '',
+  ].filter(Boolean).join('\n');
+
+  const infoRows = [
+    `        <tr><td>Creator</td><td>${esc(creator)}</td></tr>`,
+    `        <tr><td>Year</td><td>${esc(year)}</td></tr>`,
+    `        <tr><td>Type</td><td>Film</td></tr>`,
+    runtime ? `        <tr><td>Runtime</td><td>${esc(runtime)}</td></tr>` : '',
+    `        <tr><td>Rating</td><td><span style="color:var(--gold)">${getStars()}</span> ${rating}/10</td></tr>`,
+    views   ? `        <tr><td>Views</td><td><span style="color:var(--green)">${esc(views)}</span></td></tr>` : '',
+  ].filter(Boolean).join('\n');
+
+  html = sharedHead(title)
+    + sharedLightbox()
+    + sharedNav()
+    + heroHTML(title, heroYt, desc, metaExtra, btns)
+    + `\n<div class="show-body">
+  <div class="player-section">
+    <div class="player-label">Now Playing — <span id="ep-name-lbl">${esc(title)}</span></div>
+    <div class="player-wrap" id="player-wrap">
+      <div class="player-placeholder" onclick="playFilm()">
+        <div class="big-play">▶</div>
+        <p>Click to watch &nbsp;"${esc(title)}"</p>
+      </div>
+    </div>
+  </div>
+  <div class="show-layout">
+    <div>`
+    + trailerSectionHTML()
+    + ssSectionHTML()
+    + aboutHTML('About This Film')
+    + `
+    </div>
+    <div>
+      <div class="ep-section">
+        <h3>Film</h3>
+        <div class="ep-list">
+          <div class="ep-item ep-active" onclick="playFilm()">
+            <span class="ep-num">▶</span>
+            <div class="ep-info">
+              <div class="ep-name">${esc(title)}</div>
+              <div class="ep-dur">${esc(runtime)}</div>
+            </div>
+            <div class="ep-play">▶</div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-lbl">Film Info</div>
+      <table class="info-table">
+${infoRows}
+      </table>
+      <div class="sidebar-lbl">More Like This</div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+${relatedHTML()}
+      </div>
+    </div>
+  </div>
+</div>`
+    + sharedFooter(year)
+    + `\n<script>
+const FILM_ID    = '${heroYt}';
+const FILM_TITLE = '${title.replace(/'/g,"\\'")}';
+function playFilm() {
+  document.getElementById('player-wrap').innerHTML =
+    \`<iframe src="https://www.youtube.com/embed/\${FILM_ID}?autoplay=1&rel=0" allowfullscreen allow="autoplay; encrypted-media"></iframe>\`;
+  document.getElementById('ep-name-lbl').textContent = FILM_TITLE;
+  document.getElementById('player-wrap').scrollIntoView({behavior:'smooth',block:'center'});
+}
+${sharedPlayerScript()}
+<\/script>
+<script src="../search.js"><\/script>
+</body>
+</html>`;
+
+  showOutput();
+}
+
+// ── GENERATE SERIES ──
+function genSeries() {
+  const title     = v('f-title') || 'Your Series Title';
+  const creator   = v('f-creator') || 'Your Studio';
+  const year      = v('f-year') || '2026';
+  const seasons   = v('f-seasons');
+  const epCount   = v('f-ep-count');
+  const runtime   = v('f-runtime');
+  const views     = v('f-views');
+  const rating    = v('f-rating') || '9.0';
+  const heroYt    = v('f-hero-yt') || 'EP1_VIDEO_ID';
+  const desc      = v('f-short-desc') || '';
+  const trailerYt = v('f-trailer-yt');
+  const seasonsData = getSeasonData();
+  const snums = Object.keys(seasonsData).map(Number).sort((a,b)=>a-b);
+
+  const metaExtra = [
+    seasons  ? `\n      <span class="dot"></span><span>${esc(seasons)}</span>`  : '',
+    epCount  ? `\n      <span class="dot"></span><span>${esc(epCount)}</span>`  : '',
+    views    ? `\n      <span class="dot"></span><span>${esc(views)}</span>`    : '',
+  ].join('');
+
+  const firstSn  = snums[0] || 1;
+  const firstEp  = seasonsData[firstSn]?.[0];
+  const ep1Title = firstEp ? firstEp.title : 'Episode 1';
+
+  const btns = [
+    `      <button class="btn btn-primary" onclick="playEp(${firstSn},0)">▶&nbsp; Play Episode 1</button>`,
+    trailerYt ? `      <button class="btn btn-secondary" onclick="openLB('${trailerYt}')">🎬&nbsp; Watch Trailer</button>` : '',
+  ].filter(Boolean).join('\n');
+
+  // Season tabs HTML
+  const tabBtns = snums.map((sn, i) =>
+    `          <button class="season-tab${i===0?' active':''}" onclick="switchSeason(${sn},this)">Season ${sn}</button>`
+  ).join('\n');
+
+  const panels = snums.map((sn, si) => {
+    const eps = seasonsData[sn];
+    const items = eps.map((ep, idx) => `
+          <div class="ep-item${si===0&&idx===0?' ep-active':''}" id="epi-${sn}-${idx}" onclick="playEp(${sn},${idx})">
+            <span class="ep-num">${String(idx+1).padStart(2,'0')}</span>
+            <div class="ep-info">
+              <div class="ep-name">${esc(ep.title)}</div>
+              <div class="ep-dur">${esc(ep.dur)}</div>
+            </div>
+            <div class="ep-play">▶</div>
+          </div>`).join('');
+    return `
+        <div class="season-panel${si===0?' active':''}" id="season-${sn}">${items}
+        </div>`;
+  }).join('');
+
+  const epJS = snums.map(sn => {
+    const eps = seasonsData[sn];
+    const lines = eps.map(ep => `    {n:${ep.n},title:'${ep.title.replace(/'/g,"\\'")}',dur:'${ep.dur}',yt:'${ep.yt}'},`).join('\n');
+    return `  ${sn}: [\n${lines}\n  ],`;
+  }).join('\n');
+
+  const infoRows = [
+    `        <tr><td>Creator</td><td>${esc(creator)}</td></tr>`,
+    `        <tr><td>Year</td><td>${esc(year)}</td></tr>`,
+    seasons  ? `        <tr><td>Seasons</td><td>${esc(seasons)}</td></tr>`  : '',
+    epCount  ? `        <tr><td>Episodes</td><td>${esc(epCount)}</td></tr>` : '',
+    runtime  ? `        <tr><td>Runtime</td><td>${esc(runtime)}</td></tr>`  : '',
+    `        <tr><td>Rating</td><td><span style="color:var(--gold)">${getStars()}</span> ${rating}/10</td></tr>`,
+    views    ? `        <tr><td>Views</td><td><span style="color:var(--green)">${esc(views)}</span></td></tr>` : '',
+  ].filter(Boolean).join('\n');
+
+  html = sharedHead(title)
+    + sharedLightbox()
+    + sharedNav()
+    + heroHTML(title, heroYt, desc, metaExtra, btns)
+    + `\n<div class="show-body">
+  <div class="player-section">
+    <div class="player-label">Now Playing — <span id="ep-name-lbl">S${firstSn} E1 — ${esc(ep1Title)}</span></div>
+    <div class="player-wrap" id="player-wrap">
+      <div class="player-placeholder" onclick="playEp(${firstSn},0)">
+        <div class="big-play">▶</div>
+        <p>Click to play &nbsp;"${esc(ep1Title)}"</p>
+      </div>
+    </div>
+  </div>
+  <div class="show-layout">
+    <div>`
+    + trailerSectionHTML()
+    + ssSectionHTML()
+    + aboutHTML('About This Series')
+    + `
+    </div>
+    <div>
+      <div class="ep-section">
+        <h3>Episodes</h3>
+        <div class="season-tabs">
+${tabBtns}
+        </div>
+${panels}
+      </div>
+      <div class="sidebar-lbl">Series Info</div>
+      <table class="info-table">
+${infoRows}
+      </table>
+      <div class="sidebar-lbl">More Like This</div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+${relatedHTML()}
+      </div>
+    </div>
+  </div>
+</div>`
+    + sharedFooter(year)
+    + `\n<script>
+const EPISODES = {
+${epJS}
+};
+function switchSeason(season, btn) {
+  document.querySelectorAll('.season-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.season-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('season-'+season).classList.add('active');
+}
+function playEp(season, idx) {
+  const ep = EPISODES[season]&&EPISODES[season][idx];
+  if (!ep) return;
+  document.getElementById('player-wrap').innerHTML =
+    \`<iframe src="https://www.youtube.com/embed/\${ep.yt}?autoplay=1&rel=0" allowfullscreen allow="autoplay; encrypted-media"></iframe>\`;
+  document.getElementById('ep-name-lbl').textContent = \`S\${season} E\${ep.n} — \${ep.title}\`;
+  document.querySelectorAll('.ep-item').forEach(el=>el.classList.remove('ep-active'));
+  const a=document.getElementById(\`epi-\${season}-\${idx}\`); if(a)a.classList.add('ep-active');
+  document.getElementById('player-wrap').scrollIntoView({behavior:'smooth',block:'center'});
+}
+${sharedPlayerScript()}
+<\/script>
+<script src="../search.js"><\/script>
+</body>
+</html>`;
+
+  showOutput();
+}
+
+// ── SHOW / COPY / DOWNLOAD OUTPUT ──
+function setOutput(hasContent) {
+  document.getElementById('out-placeholder').style.display = hasContent ? 'none' : 'flex';
+  document.getElementById('out-code').style.display        = hasContent ? 'block' : 'none';
+  document.getElementById('btn-copy').disabled = !hasContent;
+  document.getElementById('btn-dl').disabled   = !hasContent;
+}
+
+function showOutput() {
+  setOutput(true);
+  document.getElementById('out-code').textContent = html;
+  toast('Page generated!');
+}
+
+function copyOutput() {
+  navigator.clipboard.writeText(html).then(() => {
+    const btn = document.getElementById('btn-copy');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function dlOutput() {
+  const title = v('f-title') || 'show';
+  const name  = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.html';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+  a.download = name;
+  a.click();
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+</script>
+</body>
+</html>
